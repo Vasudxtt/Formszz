@@ -142,6 +142,13 @@ code {
   background: var(--primary-soft);
 }
 
+/* The Add Student link is a .btn — keep its white text instead of inheriting
+   the muted nav-link color (higher specificity than .app-header__nav a). */
+.app-header__nav a.btn--primary {
+  color: #fff;
+  padding: 7px 13px;
+}
+
 .app-header__nav .btn:hover {
   background: var(--primary-dark);
   color: #fff;
