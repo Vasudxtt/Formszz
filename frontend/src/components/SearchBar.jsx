@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
+import { IconSearch, IconClose } from './icons.jsx';
 
 /**
- * Debounced search input. Calls onSearch with the trimmed term.
+ * Debounced search input with an icon and clear button.
  *
  * @param {{ value?: string, onSearch: (term: string) => void, placeholder?: string }} props
  */
@@ -17,6 +18,9 @@ export default function SearchBar({ value = '', onSearch, placeholder }) {
 
   return (
     <div className="searchbar">
+      <span className="searchbar__icon">
+        <IconSearch width={18} height={18} />
+      </span>
       <input
         type="text"
         className="searchbar__input"
@@ -32,7 +36,7 @@ export default function SearchBar({ value = '', onSearch, placeholder }) {
           onClick={() => setTerm('')}
           aria-label="Clear search"
         >
-          ×
+          <IconClose width={16} height={16} />
         </button>
       )}
     </div>

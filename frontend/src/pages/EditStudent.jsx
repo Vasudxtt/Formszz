@@ -1,27 +1,30 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 import StudentForm from '../components/StudentForm.jsx';
+import { useToast } from '../components/Toast.jsx';
 import { fetchStudent, updateStudent } from '../api/students.js';
+import { IconChevronLeft } from '../components/icons.jsx';
 
 export default function EditStudent() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
 
   const [student, setStudent] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [serverErrors, setServerErrors] = useState(null);
 
   useEffect(() => {
     let active = true;
     (async () => {
       setLoading(true);
-      setError('');
+      setLoadError('');
       try {
         const data = await fetchStudent(id);
         if (active) setStudent(data);
       } catch (err) {
-        if (active) setError(err.response?.data?.message || 'Failed to load student');
+        if (active) setLoadError(err.response?.data?.message || 'Failed to load student');
       } finally {
         if (active) setLoading(false);
       }
@@ -33,22 +36,23 @@ export default function EditStudent() {
 
   const handleSubmit = async (values) => {
     setServerErrors(null);
-    setError('');
     try {
-      await updateStudent(id, values);
+      const updated = await updateStudent(id, values);
+      toast.success(`${updated.name} updated`);
       navigate('/');
     } catch (err) {
       const data = err.response?.data;
       if (data?.errors) setServerErrors(data.errors);
-      setError(data?.message || 'Failed to update student');
+      toast.error(data?.message || 'Failed to update student');
     }
   };
 
-  if (loading) return <div className="state state--loading">Loading…</div>;
-  if (error && !student) return <div className="alert alert--error">{error}</div>;
-
   return (
     <section>
+      <Link to="/" className="back-link">
+        <IconChevronLeft width={16} height={16} /> Back to students
+      </Link>
+
       <div className="page-head">
         <div>
           <h1 className="page-title">Edit Student</h1>
@@ -61,16 +65,20 @@ export default function EditStudent() {
         </div>
       </div>
 
-      {error && <div className="alert alert--error">{error}</div>}
+      {loading && <div className="card state state--loading">Loading…</div>}
 
-      <div className="card">
-        <StudentForm
-          initialValues={student}
-          onSubmit={handleSubmit}
-          submitLabel="Update Student"
-          serverErrors={serverErrors}
-        />
-      </div>
+      {!loading && loadError && <div className="alert alert--error">{loadError}</div>}
+
+      {!loading && student && (
+        <div className="card">
+          <StudentForm
+            initialValues={student}
+            onSubmit={handleSubmit}
+            submitLabel="Update Student"
+            serverErrors={serverErrors}
+          />
+        </div>
+      )}
     </section>
   );
 }

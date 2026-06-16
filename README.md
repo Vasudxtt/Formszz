@@ -139,6 +139,17 @@ See [docs/API.md](docs/API.md) for the full API documentation.
 | PUT    | `/api/students/:id`  | Update (multipart, photo upload)  |
 | DELETE | `/api/students/:id`  | Delete                            |
 
+## Deployment
+
+A one-click **Render** blueprint (`render.yaml`) deploys the Postgres database,
+the API, and the static frontend together. See **[docs/DEPLOY.md](docs/DEPLOY.md)**
+for step-by-step instructions.
+
+> **Heads up on photos:** Render web-service disks are ephemeral, so uploaded
+> photos are wiped on each deploy/restart. For persistence, attach a paid Render
+> Disk or move uploads to object storage (Cloudinary/S3/Supabase). Details in the
+> deploy guide.
+
 ## License
 
 MIT

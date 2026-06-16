@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { validateStudentForm, GENDERS } from '../utils/validation.js';
 import { resolvePhotoUrl } from '../api/axios.js';
+import { initials, avatarGradient } from '../utils/avatar.js';
+import { IconUpload, IconAlert, IconClose } from './icons.jsx';
 
 const EMPTY = {
   name: '',
@@ -30,6 +32,13 @@ const toDateInput = (value) => {
   return `${y}-${m}-${day}`;
 };
 
+const ErrorText = ({ children }) =>
+  children ? (
+    <span className="error-text">
+      <IconAlert width={13} height={13} /> {children}
+    </span>
+  ) : null;
+
 /**
  * Reusable create/edit student form with photo upload.
  *
@@ -42,9 +51,10 @@ const toDateInput = (value) => {
  */
 export default function StudentForm({ initialValues, onSubmit, submitLabel = 'Save', serverErrors }) {
   const navigate = useNavigate();
+  const fileRef = useRef(null);
   const [values, setValues] = useState(EMPTY);
   const [photo, setPhoto] = useState(null); // File
-  const [preview, setPreview] = useState(''); // existing photo URL
+  const [preview, setPreview] = useState(''); // existing or object-url preview
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -83,12 +93,22 @@ export default function StudentForm({ initialValues, onSubmit, submitLabel = 'Sa
     setPreview(URL.createObjectURL(file));
   };
 
+  const clearPhoto = () => {
+    setPhoto(null);
+    setPreview('');
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validateStudentForm(values);
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
-
+    if (Object.keys(validationErrors).length > 0) {
+      // Focus the first invalid field for quicker correction.
+      const first = Object.keys(validationErrors)[0];
+      document.getElementById(first)?.focus();
+      return;
+    }
     setSubmitting(true);
     try {
       await onSubmit({ ...values, photo });
@@ -97,100 +117,126 @@ export default function StudentForm({ initialValues, onSubmit, submitLabel = 'Sa
     }
   };
 
-  const field = (name) => (errors[name] ? 'form-field has-error' : 'form-field');
+  const cls = (name) => (errors[name] ? 'form-field has-error' : 'form-field');
 
   return (
     <form className="student-form" onSubmit={handleSubmit} noValidate>
-      <div className="form-grid">
-        <div className={field('name')}>
-          <label htmlFor="name">Name *</label>
-          <input id="name" name="name" value={values.name} onChange={handleChange} />
-          {errors.name && <span className="error-text">{errors.name}</span>}
+      {/* Photo */}
+      <div className="form-section">
+        <div className="form-section__head">
+          <h3 className="form-section__title">Photo</h3>
+          <p className="form-section__hint">Optional · JPG, PNG, WEBP or GIF up to 5 MB</p>
         </div>
-
-        <div className={field('course')}>
-          <label htmlFor="course">Course *</label>
-          <input id="course" name="course" value={values.course} onChange={handleChange} />
-          {errors.course && <span className="error-text">{errors.course}</span>}
-        </div>
-
-        <div className={field('year')}>
-          <label htmlFor="year">Year *</label>
-          <input
-            id="year"
-            name="year"
-            type="number"
-            min="1"
-            max="10"
-            value={values.year}
-            onChange={handleChange}
-          />
-          {errors.year && <span className="error-text">{errors.year}</span>}
-        </div>
-
-        <div className={field('dob')}>
-          <label htmlFor="dob">Date of Birth *</label>
-          <input id="dob" name="dob" type="date" value={values.dob} onChange={handleChange} />
-          {errors.dob && <span className="error-text">{errors.dob}</span>}
-        </div>
-
-        <div className={field('email')}>
-          <label htmlFor="email">Email *</label>
-          <input id="email" name="email" type="email" value={values.email} onChange={handleChange} />
-          {errors.email && <span className="error-text">{errors.email}</span>}
-        </div>
-
-        <div className={field('mobile_number')}>
-          <label htmlFor="mobile_number">Mobile Number *</label>
-          <input
-            id="mobile_number"
-            name="mobile_number"
-            value={values.mobile_number}
-            onChange={handleChange}
-          />
-          {errors.mobile_number && <span className="error-text">{errors.mobile_number}</span>}
-        </div>
-
-        <div className={field('gender')}>
-          <label htmlFor="gender">Gender *</label>
-          <select id="gender" name="gender" value={values.gender} onChange={handleChange}>
-            <option value="">Select…</option>
-            {GENDERS.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
-          {errors.gender && <span className="error-text">{errors.gender}</span>}
-        </div>
-
-        <div className={`${field('address')} form-field--full`}>
-          <label htmlFor="address">Address</label>
-          <textarea
-            id="address"
-            name="address"
-            rows="3"
-            value={values.address}
-            onChange={handleChange}
-          />
-          {errors.address && <span className="error-text">{errors.address}</span>}
-        </div>
-
-        <div className="form-field form-field--full">
-          <label htmlFor="photo">Student Photo</label>
-          <div className="photo-row">
-            {preview ? (
-              <img className="avatar avatar--lg" src={preview} alt="Preview" />
-            ) : (
-              <span className="avatar avatar--lg avatar--placeholder">?</span>
+        <div className="photo-uploader">
+          {preview ? (
+            <img className="avatar avatar--xl" src={preview} alt="Preview" />
+          ) : (
+            <span
+              className="avatar avatar--xl"
+              style={{ background: avatarGradient(values.name || '?'), color: '#fff' }}
+            >
+              {initials(values.name) || '?'}
+            </span>
+          )}
+          <div className="photo-uploader__controls">
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => fileRef.current?.click()}
+            >
+              <IconUpload width={16} height={16} /> {preview ? 'Change photo' : 'Upload photo'}
+            </button>
+            {preview && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={clearPhoto}>
+                <IconClose width={15} height={15} /> Remove
+              </button>
             )}
-            <input id="photo" name="photo" type="file" accept="image/*" onChange={handlePhoto} />
+            <input
+              ref={fileRef}
+              id="photo"
+              name="photo"
+              type="file"
+              accept="image/*"
+              onChange={handlePhoto}
+              hidden
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Details */}
+      <div className="form-section">
+        <div className="form-section__head">
+          <h3 className="form-section__title">Student details</h3>
+        </div>
+        <div className="form-grid">
+          <div className={cls('name')}>
+            <label htmlFor="name">Name *</label>
+            <input id="name" name="name" value={values.name} onChange={handleChange} placeholder="e.g. Aisha Khan" />
+            <ErrorText>{errors.name}</ErrorText>
+          </div>
+
+          <div className={cls('course')}>
+            <label htmlFor="course">Course *</label>
+            <input id="course" name="course" value={values.course} onChange={handleChange} placeholder="e.g. Computer Science" />
+            <ErrorText>{errors.course}</ErrorText>
+          </div>
+
+          <div className={cls('year')}>
+            <label htmlFor="year">Year *</label>
+            <input id="year" name="year" type="number" min="1" max="10" value={values.year} onChange={handleChange} placeholder="1–10" />
+            <ErrorText>{errors.year}</ErrorText>
+          </div>
+
+          <div className={cls('dob')}>
+            <label htmlFor="dob">Date of Birth *</label>
+            <input id="dob" name="dob" type="date" value={values.dob} onChange={handleChange} />
+            <ErrorText>{errors.dob}</ErrorText>
+          </div>
+
+          <div className={cls('gender')}>
+            <label htmlFor="gender">Gender *</label>
+            <select id="gender" name="gender" value={values.gender} onChange={handleChange}>
+              <option value="">Select…</option>
+              {GENDERS.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+            <ErrorText>{errors.gender}</ErrorText>
+          </div>
+        </div>
+      </div>
+
+      {/* Contact */}
+      <div className="form-section">
+        <div className="form-section__head">
+          <h3 className="form-section__title">Contact</h3>
+        </div>
+        <div className="form-grid">
+          <div className={cls('email')}>
+            <label htmlFor="email">Email *</label>
+            <input id="email" name="email" type="email" value={values.email} onChange={handleChange} placeholder="name@example.com" />
+            <ErrorText>{errors.email}</ErrorText>
+          </div>
+
+          <div className={cls('mobile_number')}>
+            <label htmlFor="mobile_number">Mobile Number *</label>
+            <input id="mobile_number" name="mobile_number" value={values.mobile_number} onChange={handleChange} placeholder="+91 98765 43210" />
+            <ErrorText>{errors.mobile_number}</ErrorText>
+          </div>
+
+          <div className={`${cls('address')} form-field--full`}>
+            <label htmlFor="address">Address</label>
+            <textarea id="address" name="address" rows="3" value={values.address} onChange={handleChange} placeholder="Street, city, state" />
+            <ErrorText>{errors.address}</ErrorText>
           </div>
         </div>
       </div>
 
       <div className="form-actions">
-        <button type="button" className="btn btn--secondary" onClick={() => navigate('/')}>
+        <button type="button" className="btn btn--ghost" onClick={() => navigate('/')}>
           Cancel
         </button>
         <button type="submit" className="btn btn--primary" disabled={submitting}>

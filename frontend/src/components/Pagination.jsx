@@ -1,3 +1,5 @@
+import { IconChevronLeft, IconChevronRight } from './icons.jsx';
+
 /**
  * Pagination controls.
  *
@@ -18,8 +20,12 @@ export default function Pagination({ page, totalPages, onPageChange }) {
 
   return (
     <nav className="pagination" aria-label="Pagination">
-      <button className="pagination__btn" onClick={() => go(page - 1)} disabled={page === 1}>
-        ‹ Prev
+      <button
+        className="pagination__btn pagination__btn--nav"
+        onClick={() => go(page - 1)}
+        disabled={page === 1}
+      >
+        <IconChevronLeft width={16} height={16} /> Prev
       </button>
 
       {start > 1 && (
@@ -52,11 +58,11 @@ export default function Pagination({ page, totalPages, onPageChange }) {
       )}
 
       <button
-        className="pagination__btn"
+        className="pagination__btn pagination__btn--nav"
         onClick={() => go(page + 1)}
         disabled={page === totalPages}
       >
-        Next ›
+        Next <IconChevronRight width={16} height={16} />
       </button>
     </nav>
   );

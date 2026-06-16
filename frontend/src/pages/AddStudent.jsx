@@ -1,33 +1,42 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import StudentForm from '../components/StudentForm.jsx';
+import { useToast } from '../components/Toast.jsx';
 import { createStudent } from '../api/students.js';
+import { IconChevronLeft } from '../components/icons.jsx';
 
 export default function AddStudent() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [serverErrors, setServerErrors] = useState(null);
-  const [error, setError] = useState('');
 
   const handleSubmit = async (values) => {
     setServerErrors(null);
-    setError('');
     try {
-      await createStudent(values);
+      const created = await createStudent(values);
+      toast.success(`${created.name} added · ${created.admission_number}`);
       navigate('/');
     } catch (err) {
       const data = err.response?.data;
       if (data?.errors) setServerErrors(data.errors);
-      setError(data?.message || 'Failed to create student');
+      toast.error(data?.message || 'Failed to create student');
     }
   };
 
   return (
     <section>
-      <div className="page-head">
-        <h1 className="page-title">Add Student</h1>
-      </div>
+      <Link to="/" className="back-link">
+        <IconChevronLeft width={16} height={16} /> Back to students
+      </Link>
 
-      {error && <div className="alert alert--error">{error}</div>}
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Add Student</h1>
+          <p className="page-subtitle">
+            An admission number is generated automatically on save.
+          </p>
+        </div>
+      </div>
 
       <div className="card">
         <StudentForm onSubmit={handleSubmit} submitLabel="Create Student" serverErrors={serverErrors} />
