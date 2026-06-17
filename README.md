@@ -139,6 +139,20 @@ See [docs/API.md](docs/API.md) for the full API documentation.
 | PUT    | `/api/students/:id`  | Update (multipart, photo upload)  |
 | DELETE | `/api/students/:id`  | Delete                            |
 
+## Screenshots
+
+> Add screenshots here after deploying or running locally.
+
+| View | Screenshot |
+| ---- | ---------- |
+| Student List | *(replace with actual screenshot)* |
+| Add Student | *(replace with actual screenshot)* |
+| Edit Student | *(replace with actual screenshot)* |
+| Delete Confirmation | *(replace with actual screenshot)* |
+| Mobile View | *(replace with actual screenshot)* |
+
+---
+
 ## Deployment
 
 A one-click **Render** blueprint (`render.yaml`) deploys the Postgres database,
